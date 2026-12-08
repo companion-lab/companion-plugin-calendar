@@ -490,6 +490,11 @@ impl Calendar {
             }
             "google.save_config" => {
                 self.google_save_config(&payload)?;
+                // Config (selected calendars, default, interval) is read live
+                // by google.status, so notify the UI to re-fetch it. The sync
+                // worker's cycle alone is not enough: should_run() skips it
+                // unless the interval is due or there are queued pushes.
+                ctx.emit("google-status-changed", &Value::Null);
                 if let Some(sync) = &self.sync {
                     sync.config_changed();
                 }
