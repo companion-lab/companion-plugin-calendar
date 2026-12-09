@@ -1,6 +1,6 @@
 [package]
 name = "calendar-backend"
-version = "0.7.3"
+version = "0.7.4"
 description = "Calendar feature plugin backend for companion-tauri"
 authors = ["Companion Lab"]
 license = "MIT"
