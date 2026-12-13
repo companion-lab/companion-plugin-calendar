@@ -9,7 +9,7 @@ export function injectStyles(): void {
   injected = true;
   const style = document.createElement("style");
   style.id = "calendar-plugin-styles";
-  style.textContent = RBC_CSS + "\n" + VIEW_CSS + "\n" + BANNER_CSS;
+  style.textContent = RBC_CSS + "\n" + VIEW_CSS + "\n" + MODAL_CSS + "\n" + BANNER_CSS;
   document.head.appendChild(style);
 }
 
@@ -1258,5 +1258,213 @@ const BANNER_CSS = `/* Calendar reminder banner — shown over the avatar when a
   .reminder-banner-icon {
     animation: none;
   }
+}
+`;
+
+const MODAL_CSS = `/* ── Event editor sheet ──────────────────────────────────────────────────
+   The overlay and its pop animation are the host's; the sheet inside is
+   ours: a titled header, a scrolling body and a pinned action bar. */
+.modal-card.cal-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: min(88vh, 780px);
+  max-height: min(88dvh, 780px);
+  padding: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(96, 165, 250, 0.12), transparent 55%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.05), transparent 40%),
+    #0d0821;
+  border-color: rgba(96, 165, 250, 0.2);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(59, 130, 246, 0.1);
+}
+.cal-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 14px 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.015);
+}
+.cal-sheet-heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.cal-sheet-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.22), rgba(168, 85, 247, 0.12));
+  color: #93c5fd;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.cal-sheet-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-sheet-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.15px;
+  color: var(--text-primary);
+}
+.cal-sheet-sub {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-sheet-head .modal-x { margin-top: -3px; }
+.cal-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 4px;
+  scrollbar-gutter: stable;
+}
+.cal-sheet-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+}
+.cal-sheet-foot .btn-danger { margin-right: auto; }
+
+/* ── Fields ─────────────────────────────────────────────────────────────── */
+.cal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.cal-field:last-child { margin-bottom: 8px; }
+.cal-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.cal-labelrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-hint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.cal-optional {
+  margin-left: 4px;
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+/* Host inputs, softened to match the sheet (the clock boxes keep their own
+   borderless fill). */
+.cal-sheet input:not([type="checkbox"]):not([type="radio"]):not(.cal-clock-box),
+.cal-sheet textarea {
+  border-radius: 9px !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  background: rgba(8, 4, 22, 0.55) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cal-sheet input:not([type="checkbox"]):not([type="radio"]):not(.cal-clock-box):focus,
+.cal-sheet textarea:focus {
+  outline: none;
+  border-color: rgba(96, 165, 250, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.14);
+}
+
+/* All-day row with a switch. */
+.cal-switchrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.cal-switchrow-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cal-switch {
+  flex: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cal-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.cal-switch[aria-checked="true"] {
+  background: rgba(96, 165, 250, 0.35);
+  border-color: rgba(96, 165, 250, 0.6);
+}
+.cal-switch[aria-checked="true"]::after {
+  transform: translateX(16px);
+  background: #fff;
+}
+.cal-switch:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .cal-sheet-head { padding: 14px 12px 12px 14px; }
+  .cal-sheet-body { padding: 14px 14px 4px; }
+  .cal-sheet-foot { padding: 10px 14px; flex-wrap: wrap; }
+  .cal-sheet-foot .btn-danger { margin-right: 0; }
+  .cal-sheet-foot > .btn-primary { margin-left: auto; }
 }
 `;

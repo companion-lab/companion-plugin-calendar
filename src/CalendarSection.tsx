@@ -27,7 +27,9 @@ import {
   parseDateInput,
   repeatLabel,
   repeatRule,
+  repeatShort,
   sortEvents,
+  timeLabel,
   toIsoDate,
   type CalendarEvent,
   type Repeat,
@@ -183,7 +185,11 @@ function DatePicker({ ui, value, onChange }: {
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        // Close just the popover: the editor behind it stays open.
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -267,9 +273,10 @@ function DatePicker({ ui, value, onChange }: {
             zIndex: 20,
             marginTop: 4,
             padding: "14px 14px 10px",
-            background: "var(--bg-input)",
+            background: "#0d0821",
             border: "1px solid var(--border-subtle)",
             borderRadius: "var(--radius-md)",
+            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.55)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
@@ -349,13 +356,21 @@ function EventEditor({ ui, initial, onSave, onDelete, onClose }: {
   onDelete?: () => void;
   onClose: () => void;
 }) {
-  const { FormField, Button, TextInput, Select } = ui;
+  const { Button, TextInput, TextArea, Select } = ui;
   const [draft, setDraft] = useState<CalendarEvent>({ ...initial });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const rule = repeatRule(draft);
   const canSave = !!draft.title.trim() && /^\d{4}-\d{2}-\d{2}$/.test(draft.date);
+  // The header's one-line answer to "what am I editing?".
+  const summary = [
+    dateLabel(draft.date),
+    draft.all_day ? "All day" : timeLabel(draft.hour, draft.minute),
+    repeatShort(rule, draft.date),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const commit = async () => {
     if (!draft.title.trim()) {
@@ -377,6 +392,13 @@ function EventEditor({ ui, initial, onSave, onDelete, onClose }: {
     <ServerFormModal
       ui={ui}
       title={initial.id ? "Edit event" : "New event"}
+      subtitle={summary}
+      icon={
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16.5" rx="2.5" />
+          <path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
+        </svg>
+      }
       busy={saving}
       canSave={canSave}
       saveLabel="Save event"
@@ -390,43 +412,61 @@ function EventEditor({ ui, initial, onSave, onDelete, onClose }: {
         ) : undefined
       }
     >
-      <FormField label="Title">
+      <div className="cal-field">
+        <span className="cal-label">Title</span>
         <TextInput
+          autoFocus
           value={draft.title}
           maxLength={80}
           placeholder="e.g. Dentist appointment"
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, title: e.target.value })}
         />
-      </FormField>
-      <FormField label="Date" hint='Type it ("Dec 25", "tomorrow", "2026-12-25") or use the calendar.'>
+      </div>
+
+      <div className="cal-field">
+        <span className="cal-label">Date</span>
         <DatePicker
           ui={ui}
           value={draft.date}
           onChange={(iso) => setDraft({ ...draft, date: iso })}
         />
-      </FormField>
-      <div className="st-field">
-        <span className="st-field-label">All-day</span>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-          <input
-            type="checkbox"
-            checked={draft.all_day}
-            onChange={(e) => setDraft({ ...draft, all_day: e.target.checked })}
-          />
-          <span className="item-meta">Whole day (fires 9am)</span>
-        </label>
+        <span className="cal-hint">
+          Type it ("Dec 25", "tomorrow", "2026-12-25") or use the calendar.
+        </span>
       </div>
+
+      <div className="cal-switchrow">
+        <div className="cal-switchrow-copy">
+          <span className="cal-label">All-day</span>
+          <span className="cal-hint">Whole day · fires at 9am</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          className="cal-switch"
+          aria-checked={draft.all_day}
+          aria-label="All-day event"
+          onClick={() => setDraft({ ...draft, all_day: !draft.all_day })}
+        />
+      </div>
+
       {!draft.all_day && (
         <div className="modal-grid-2">
-          <FormField label="Time" hint='Type it ("3:00 pm", "15:00") or use the clock.'>
+          <div className="cal-field">
+            <span className="cal-label">Starts</span>
             <TimePicker
               ui={ui}
               hour={draft.hour}
               minute={draft.minute}
               onChange={(hour, minute) => setDraft({ ...draft, hour, minute })}
             />
-          </FormField>
-          <FormField label="Ends" hint="Optional, display only. Clear to remove.">
+            <span className="cal-hint">Type it ("3:00 pm", "15:00") or use the clock.</span>
+          </div>
+          <div className="cal-field">
+            <div className="cal-labelrow">
+              <span className="cal-label">Ends</span>
+              <span className="cal-optional">optional</span>
+            </div>
             <TimePicker
               ui={ui}
               hour={draft.end_hour}
@@ -435,11 +475,13 @@ function EventEditor({ ui, initial, onSave, onDelete, onClose }: {
               onChange={(h, m) => setDraft({ ...draft, end_hour: h, end_minute: m })}
               onClear={() => setDraft({ ...draft, end_hour: null, end_minute: null })}
             />
-          </FormField>
+            <span className="cal-hint">Display only. Clear to remove.</span>
+          </div>
         </div>
       )}
-      <div className="st-field">
-        <span className="st-field-label">Repeat</span>
+
+      <div className="cal-field">
+        <span className="cal-label">Repeat</span>
         <Select
           aria-label="Repeat"
           value={rule}
@@ -452,31 +494,36 @@ function EventEditor({ ui, initial, onSave, onDelete, onClose }: {
             </option>
           ))}
         </Select>
-        <span className="st-field-hint">
+        <span className="cal-hint">
           {rule === "none"
             ? "Fires once, on the date above."
             : "Repeats from the start date forward, at the event time."}
         </span>
       </div>
-      <FormField label="Details">
-        <TextInput
+
+      <div className="cal-field">
+        <span className="cal-label">Details</span>
+        <TextArea
+          rows={2}
           value={draft.description}
           maxLength={280}
           placeholder="e.g. Bring insurance card"
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, description: e.target.value })}
+          style={{ resize: "none", minHeight: 58 }}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDraft({ ...draft, description: e.target.value })}
         />
-      </FormField>
-      <FormField
-        label="Spoken message"
-        hint="Said out loud when the event fires. Empty = title only."
-      >
+      </div>
+
+      <div className="cal-field">
+        <span className="cal-label">Spoken message</span>
         <TextInput
           value={draft.message}
           maxLength={280}
           placeholder="e.g. Dentist in thirty minutes"
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, message: e.target.value })}
         />
-      </FormField>
+        <span className="cal-hint">Said out loud when the event fires. Empty = title only.</span>
+      </div>
+
       {error && <div className="error-banner">{error}</div>}
     </ServerFormModal>
   );

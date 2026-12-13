@@ -85,7 +85,11 @@ export function TimePicker({ ui, hour, minute, onChange, onClear, placeholder }:
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        // Close just the popover: the editor behind it stays open.
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -206,15 +210,17 @@ export function TimePicker({ ui, hour, minute, onChange, onClear, placeholder }:
             zIndex: 20,
             marginTop: 4,
             padding: "16px 16px 10px",
-            background: "var(--bg-input)",
+            background: "#0d0821",
             border: "1px solid var(--border-subtle)",
             borderRadius: "var(--radius-md)",
+            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.55)",
           }}
         >
           <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "var(--text-secondary)" }}>Enter time</div>
           <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
             <TextInput
               aria-label="Hour"
+              className="cal-clock-box"
               inputMode="numeric"
               list={hourListId}
               value={hourText}
@@ -237,6 +243,7 @@ export function TimePicker({ ui, hour, minute, onChange, onClear, placeholder }:
             <div aria-hidden="true" style={{ alignSelf: "center", fontSize: 30, fontWeight: 700, opacity: 0.7 }}>:</div>
             <TextInput
               aria-label="Minute"
+              className="cal-clock-box"
               inputMode="numeric"
               list={minuteListId}
               value={minuteText}
